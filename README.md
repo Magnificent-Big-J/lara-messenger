@@ -139,3 +139,7 @@ Only conversation members may subscribe to the channel.
 ## License
 
 MIT © Rainwaves
+
+## ❤️ Credits
+
+Built by **Rainwaves**  
