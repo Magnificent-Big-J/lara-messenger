@@ -1,0 +1,22 @@
+{
+  "name": "rainwaves/lara-messenger",
+  "description": "Reusable conversations + messaging (DMs & groups) for Laravel.",
+  "type": "library",
+  "license": "MIT",
+  "autoload": {
+    "psr-4": {
+      "Rainwaves\\LaraMessenger\\": "src/"
+    }
+  },
+  "extra": {
+    "laravel": {
+      "providers": [
+        "Rainwaves\\LaraMessenger\\Providers\\LaraMessengerServiceProvider"
+      ]
+    }
+  },
+  "require": {
+    "php": "^8.2|^8.3|^8.4",
+    "laravel/framework": "^10.0|^11.0|^12.0"
+  }
+}
