@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Conversation extends Model
 {
-    protected $fillable = ['type', 'name', 'created_by'];
+    protected $fillable = ['type', 'name', 'direct_key', 'created_by'];
 
     public function getTable(): string
     {

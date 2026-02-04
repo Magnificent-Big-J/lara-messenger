@@ -13,7 +13,7 @@ class LaraMessengerServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->mergeConfigFrom(__DIR__ . '/../config/messengerx.php', 'messengerx');
+        $this->mergeConfigFrom(__DIR__ . '/Config/messengerx.php', 'messengerx');
 
         $this->app->bind(ChatServiceContract::class, ChatService::class);
     }
@@ -21,15 +21,16 @@ class LaraMessengerServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->publishes([
-            __DIR__ . '/../config/messengerx.php' => config_path('messengerx.php'),
+            __DIR__ . '/Config/messengerx.php' => config_path('messengerx.php'),
         ], 'messengerx-config');
 
         $this->publishes([
-            __DIR__ . '/../database/migrations' => database_path('migrations'),
+            __DIR__ . '/Database/migrations' => database_path('migrations'),
         ], 'messengerx-migrations');
 
-        $this->loadRoutesFrom(__DIR__ . '/../routes/api.php');
-        $this->loadRoutesFrom(__DIR__ . '/../routes/channels.php');
+        $this->loadMigrationsFrom(__DIR__ . '/Database/migrations');
+        $this->loadRoutesFrom(__DIR__ . '/Routes/api.php');
+        $this->loadRoutesFrom(__DIR__ . '/Routes/channels.php');
 
         // Register policy mapping
         Gate::policy(Conversation::class, ConversationPolicy::class);

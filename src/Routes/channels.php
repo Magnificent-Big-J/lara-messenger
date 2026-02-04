@@ -9,3 +9,11 @@ Broadcast::channel('conversation.{conversationId}', function ($user, $conversati
         ->where('user_id', (int) $user->id)
         ->exists();
 });
+
+Broadcast::channel('chat', function ($user) {
+    return [
+        'id' => (int) $user->id,
+        'name' => $user->name ?? null,
+        'email' => $user->email ?? null,
+    ];
+});

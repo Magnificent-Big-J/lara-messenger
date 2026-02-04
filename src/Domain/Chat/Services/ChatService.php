@@ -4,6 +4,7 @@ namespace Rainwaves\LaraMessenger\Domain\Chat\Services;
 
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Rainwaves\LaraMessenger\Domain\Chat\Contracts\ChatServiceContract;
 use Rainwaves\LaraMessenger\Domain\Chat\DTO\CreateGroupConversationData;
 use Rainwaves\LaraMessenger\Domain\Chat\DTO\SendMessageData;
@@ -21,6 +22,7 @@ class ChatService implements ChatServiceContract
             ->pluck('conversation_id');
 
         $chats = Conversation::query()
+            ->with(['members.user'])
             ->whereIn('id', $conversationIds)
             ->when($query, function ($q) use ($query) {
                 $q->where(function ($qq) use ($query) {
@@ -30,6 +32,29 @@ class ChatService implements ChatServiceContract
             })
             ->latest('updated_at')
             ->get();
+
+        if ($query) {
+            $needle = Str::lower($query);
+            $chats = $chats->filter(function (Conversation $c) use ($authUserId, $needle) {
+                $name = Str::lower((string) $c->name);
+                $type = Str::lower((string) $c->type);
+
+                if (str_contains($name, $needle) || str_contains($type, $needle)) {
+                    return true;
+                }
+
+                if ($c->type === 'direct') {
+                    $other = $c->members->firstWhere('user_id', '!=', $authUserId)?->user;
+                    if ($other) {
+                        $n = Str::lower((string) $other->name);
+                        $e = Str::lower((string) $other->email);
+                        return str_contains($n, $needle) || str_contains($e, $needle);
+                    }
+                }
+
+                return false;
+            })->values();
+        }
 
         // Contacts are app-specific (org users, role-based users, etc.)
         // Return an empty list by default; host app can build contacts UI from its own endpoint if desired.
@@ -42,6 +67,15 @@ class ChatService implements ChatServiceContract
     public function getOrCreateDirectConversation(int $authUserId, int $otherUserId): Conversation
     {
         return DB::transaction(function () use ($authUserId, $otherUserId) {
+            $directKey = $this->makeDirectKey($authUserId, $otherUserId);
+
+            $existing = Conversation::query()
+                ->where('type', 'direct')
+                ->where('direct_key', $directKey)
+                ->first();
+
+            if ($existing) return $existing;
+
             // Find existing direct conversation for exactly these 2 members
             $existing = Conversation::query()
                 ->where('type', 'direct')
@@ -54,10 +88,17 @@ class ChatService implements ChatServiceContract
                 })
                 ->first();
 
-            if ($existing) return $existing;
+            if ($existing) {
+                if (!$existing->direct_key) {
+                    $existing->update(['direct_key' => $directKey]);
+                }
+
+                return $existing;
+            }
 
             $conversation = Conversation::create([
                 'type' => 'direct',
+                'direct_key' => $directKey,
                 'created_by' => $authUserId,
             ]);
 
@@ -137,7 +178,7 @@ class ChatService implements ChatServiceContract
 
         $conversation->touch();
 
-        event(new MessageSent($data->conversationId, $msg->id));
+        event(new MessageSent($msg));
 
         return $msg;
     }
@@ -160,5 +201,12 @@ class ChatService implements ChatServiceContract
             ->exists();
 
         abort_unless($exists, 403, 'Not a member of this conversation.');
+    }
+
+    private function makeDirectKey(int $userIdA, int $userIdB): string
+    {
+        [$min, $max] = $userIdA < $userIdB ? [$userIdA, $userIdB] : [$userIdB, $userIdA];
+
+        return "{$min}:{$max}";
     }
 }

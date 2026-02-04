@@ -3,6 +3,7 @@
 namespace Rainwaves\LaraMessenger\Domain\Chat\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ConversationMember extends Model
 {
@@ -15,5 +16,12 @@ class ConversationMember extends Model
     public function getTable(): string
     {
         return config('messengerx.tables.conversation_members');
+    }
+
+    public function user(): BelongsTo
+    {
+        $userModel = config('messengerx.user_model', \App\Models\User::class);
+
+        return $this->belongsTo($userModel, 'user_id');
     }
 }

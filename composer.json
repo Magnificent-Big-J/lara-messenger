@@ -11,7 +11,7 @@
   "extra": {
     "laravel": {
       "providers": [
-        "Rainwaves\\LaraMessenger\\Providers\\LaraMessengerServiceProvider"
+        "Rainwaves\\LaraMessenger\\LaraMessengerServiceProvider"
       ]
     }
   },

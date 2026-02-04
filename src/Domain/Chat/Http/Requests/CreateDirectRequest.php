@@ -3,6 +3,7 @@
 namespace Rainwaves\LaraMessenger\Domain\Chat\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class CreateDirectRequest extends FormRequest
 {
@@ -10,6 +11,26 @@ class CreateDirectRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['user_id' => ['required', 'integer']];
+        $userTable = $this->userTable();
+
+        return [
+            'user_id' => [
+                'required',
+                'integer',
+                Rule::exists($userTable, 'id'),
+                Rule::notIn([$this->user()->id]),
+            ],
+        ];
+    }
+
+    private function userTable(): string
+    {
+        $userModel = config('messengerx.user_model');
+
+        if (is_string($userModel) && class_exists($userModel)) {
+            return (new $userModel())->getTable();
+        }
+
+        return 'users';
     }
 }
